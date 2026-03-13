@@ -27,7 +27,7 @@ except ImportError:
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-DATA_DIR = Path(__file__).resolve().parent.parent / "Data"
+DATA_DIR = Path(__file__).resolve().parent.parent / "public" / "data"
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "public" / "data"
 
 def parse_config(config_path: Path) -> dict:

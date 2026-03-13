@@ -42,7 +42,7 @@ npm install
 
 ## Data Preprocessing Pipeline
 
-If you add new EPOS experiment data to the `Data/` folder, or if this is your first time setting up the project, you must generate the `experiments.json` file. 
+If you add new EPOS experiment data to the `public/data/` folder, or if this is your first time setting up the project, you must generate the `experiments.json` file. 
 
 The Python script parses the EPOS `used_conf.txt` files and the separated CSV/PNG outputs in the `radial_visualisation_new` directories. It also uses OCR (via Tesseract) to read the global cost from the PNG image titles.
 
@@ -60,7 +60,7 @@ pip install Pillow pytesseract
 # From the root EPOS_Web_Visualizer directory
 scripts/.venv/bin/python scripts/preprocess.py
 ```
-This will process all folders in `Data/` and output a combined dataset to `public/data/experiments.json`.
+This will process all folders in `public/data/` and output a combined dataset to `public/data/experiments.json`.
 
 ---
 
@@ -85,10 +85,10 @@ npm run preview
 
 ## Data Directory Structure
 
-The visualizer expects your `/Data` folder to have the following structure for each experiment:
+The visualizer expects your `public/data` folder to have the following structure for each experiment:
 
 ```
-Data/
+public/data/
 ├── 10_agents_5_plans_0.0_0.0/
 │   ├── used_conf.txt
 │   └── radial_visualisation_new/
