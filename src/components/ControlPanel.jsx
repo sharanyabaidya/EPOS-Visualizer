@@ -2,7 +2,8 @@
  * ControlPanel.jsx
  * Top navigation bar with dropdowns (agents, plans, α, β),
  * color mode toggle (Complex Cost / Local Cost),
- * and iteration mode toggle (All / Key Changes Only).
+ * iteration mode toggle (All / Key Changes Only),
+ * and split screen comparison toggle.
  */
 import styles from './ControlPanel.module.css'
 
@@ -14,6 +15,8 @@ import styles from './ControlPanel.module.css'
  * @param {Function} props.onColorMode   - callback(mode)
  * @param {string}   props.iterMode      - 'all' | 'key'
  * @param {Function} props.onIterMode    - callback(mode)
+ * @param {boolean}  props.isSplit       - true if split screen is active
+ * @param {Function} props.onSplitToggle - callback(isSplit)
  * @param {Object}   props.options       - { agentCounts, planCounts, alphas, betas }
  * @param {Object|null} props.experiment - the currently selected experiment (for gamma display)
  */
@@ -21,6 +24,7 @@ export default function ControlPanel({
   selection, onSelection,
   colorMode, onColorMode,
   iterMode, onIterMode,
+  isSplit, onSplitToggle,
   options,
   experiment,
 }) {
@@ -91,6 +95,23 @@ export default function ControlPanel({
         </div>
 
         <div className={styles.divider} />
+
+        {/* ---- Split Compare ---- */}
+        <div className={styles.field}>
+          <div className="field-label">View</div>
+          <div className="seg-group">
+            <button
+              className={`seg-btn ${!isSplit ? 'active' : ''}`}
+              onClick={() => onSplitToggle(false)}
+              id="btn-view-single"
+            >Single</button>
+            <button
+              className={`seg-btn ${isSplit ? 'active' : ''}`}
+              onClick={() => onSplitToggle(true)}
+              id="btn-view-split"
+            >Compare</button>
+          </div>
+        </div>
 
         {/* ---- Color mode ---- */}
         <div className={styles.field}>

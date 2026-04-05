@@ -16,12 +16,52 @@
 
 .treeArea {
   flex: 1;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background: #fff;
+  display: flex;
   min-width: 0;
-  box-shadow: 0 4px 32px rgba(0,0,0,0.3);
+  border-radius: var(--radius-md);
 }
+
+.treeAreaSplit {
+  gap: 8px;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.treeHalf {
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+}
+
+.treeDivider {
+  width: 2px;
+  background: var(--border-glass);
+  margin: 20px 0;
+  flex-shrink: 0;
+}
+
+.treeBadge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: blur(8px);
+  z-index: 10;
+}
+.badgeA { color: var(--accent); }
+.badgeB { color: var(--accent-light); }
 
 .sidebar {
   width: 220px;
@@ -30,6 +70,11 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  transition: width 0.3s ease;
+}
+
+.sidebarWide {
+  width: 380px;
 }
 
 .footer {
@@ -44,13 +89,43 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  min-width: 340px;
+  width: 340px;
 }
+
+.iterAreaSplit {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+}
+
+.iterCol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.iterColLabel {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding-left: 4px;
+}
+.iterColA .iterColLabel { color: var(--accent); }
+.iterColB .iterColLabel { color: var(--accent-light); }
 
 .chartArea {
   flex: 1;
   min-width: 0;
   min-height: 0;
+  display: flex;
+  gap: 16px;
+}
+
+.chartArea > div {
+  flex: 1;
+  min-width: 0;
 }
 
 /* ---- Sidebar ---- */
@@ -98,7 +173,8 @@
   font-weight: 600;
   color: var(--text-primary);
 }
-.infoAccent { color: var(--accent-light); }
+.infoAccent { color: var(--accent); }
+.infoAccentTeal { color: var(--accent-light); }
 .infoSmall  { font-size: 10px; word-break: break-all; }
 
 .weightBars {
@@ -187,6 +263,10 @@
   letter-spacing: 0.05em;
 }
 
+.tableHeaderSplit {
+  grid-template-columns: 48px 1fr 1fr 60px 60px;
+}
+
 .agentTableBody {
   overflow-y: auto;
   flex: 1;
@@ -201,8 +281,18 @@
   transition: background 0.2s ease;
 }
 
+.tableRowSplit {
+  grid-template-columns: 48px 1fr 1fr 60px 60px;
+}
+
+.rowChanged {
+  background: rgba(124, 93, 250, 0.15);
+  border-left: 2px solid var(--accent);
+  padding-left: 10px;
+}
+
 .agentTableRow:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .agentTableRow:last-child {
@@ -223,7 +313,16 @@
 }
 
 .agentCost {
-  color: var(--accent-light);
+  color: var(--accent);
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* Split Compare Consistency Colors */
+.headerA, .planA, .costA {
+  color: var(--accent) !important;
+}
+
+.headerB, .planB, .costB {
+  color: var(--accent-light) !important;
 }

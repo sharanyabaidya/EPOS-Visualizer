@@ -4,7 +4,7 @@
   height: 100%;
   overflow: hidden;
   border-radius: var(--radius-md);
-  background: #fff; /* match png background */
+  background: transparent;
 }
 
 .treeImage {

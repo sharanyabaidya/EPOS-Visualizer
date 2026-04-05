@@ -24,6 +24,13 @@ except ImportError:
     print("WARNING: Missing PIL/pytesseract. Global Cost extraction will fail.")
     print("Install with: scripts/.venv/bin/pip install Pillow pytesseract")
 
+try:
+    import numpy as np
+    from sklearn.decomposition import PCA
+except ImportError:
+    print("WARNING: Missing numpy/scikit-learn. Global Response PCA will fail.")
+    print("Install with: scripts/.venv/bin/pip install numpy scikit-learn")
+
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
@@ -140,12 +147,53 @@ def process_experiment(exp_dir: Path) -> dict | None:
     if iterations_data and iterations_data[-1]["iteration"] not in key_iterations:
         key_iterations.append(iterations_data[-1]["iteration"])
     
+    # Parse Global Response Vectors
+    global_responses = []
+    global_response_csv = exp_dir / "global-response.csv"
+    if global_response_csv.exists() and 'np' in globals():
+        try:
+            vectors = []
+            iterations_list = []
+            with open(global_response_csv, 'r') as f:
+                reader = csv.reader(f)
+                for row in reader:
+                    # Format: run, iteration, v1, v2, v3...
+                    if len(row) > 2 and row[0] == '0':
+                        it = int(row[1])
+                        vec = [float(v) for v in row[2:]]
+                        iterations_list.append(it)
+                        vectors.append(vec)
+            
+            if vectors:
+                X = np.array(vectors)
+                # Keep only unique vectors for fitting PCA to avoid skewing towards convergence point
+                X_unique = np.unique(X, axis=0)
+                if len(X_unique) > 1:
+                    pca = PCA(n_components=min(2, len(X_unique)))
+                    pca.fit(X_unique)
+                    X_pca = pca.transform(X)
+                    
+                    for i, it in enumerate(iterations_list):
+                        global_responses.append({
+                            "iter": it,
+                            "x": float(X_pca[i, 0]),
+                            "y": float(X_pca[i, 1]) if X_pca.shape[1] > 1 else 0.0
+                        })
+                else:
+                    # Only one unique vector
+                    for it in iterations_list:
+                        global_responses.append({"iter": it, "x": 0.0, "y": 0.0})
+                        
+        except Exception as e:
+            print(f"    WARNING: Failed to parse {global_response_csv.name}: {e}")
+
     return {
         "id": folder_name,
         "config": config,
         "edges": edges,
         "iterations": iterations_data,
         "keyIterations": key_iterations,
+        "globalResponses": global_responses
     }
 
 def main():

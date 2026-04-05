@@ -1,18 +1,18 @@
 /**
  * GlobalCostChart.jsx
  * D3 line chart showing global cost (root agent's complexCost) over all iterations.
- * A glowing dot marks the currently displayed iteration.
+ * Glowing dots mark the currently displayed iteration(s) [A and B].
  */
 import { useEffect, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import styles from './GlobalCostChart.module.css'
 
 /**
- * @param {Object}   props.experiment – full experiment object
- * @param {number}   props.iteration  – currently highlighted iteration
- * @param {Function} props.onIteration – callback to jump to clicked iteration
+ * @param {Object}   props.experiment       – full experiment object
+ * @param {number[]} props.activeIterations – array of currently highlighted iterations
+ * @param {Function} props.onIteration      – callback to jump to clicked iteration
  */
-export default function GlobalCostChart({ experiment, iteration, onIteration }) {
+export default function GlobalCostChart({ experiment, activeIterations = [], onIteration }) {
   const svgRef = useRef(null)
   const wrapperRef = useRef(null)
   const [dims, setDims] = useState({ w: 0, h: 0 })
@@ -113,20 +113,33 @@ export default function GlobalCostChart({ experiment, iteration, onIteration }) 
         onIteration(clamped)
       })
 
-    // Current iteration glowing dot
-    const cur = data.find(d => d.iter === iteration) ?? data[0]
-    if (cur) {
+    // Current iteration glowing dots (A and B)
+    const cursors = activeIterations.map(it => data.find(d => d.iter === it)).filter(Boolean)
+    
+    cursors.forEach((cur, idx) => {
+      const isA = idx === 0
+      const color = isA ? '#7c5dfa' : '#4fd1c5' // Purple for A, Teal for B
+      const rgb   = isA ? '124,93,250' : '79,209,197'
+
+      // Vertical drop line
+      g.append('line')
+        .attr('x1', xScale(cur.iter)).attr('x2', xScale(cur.iter))
+        .attr('y1', innerH).attr('y2', yScale(cur.cost))
+        .attr('stroke', color).attr('stroke-width', 1).attr('stroke-dasharray', '2,2')
+        .attr('opacity', 0.6)
+
       // Pulse ring
       g.append('circle').attr('cx', xScale(cur.iter)).attr('cy', yScale(cur.cost))
-        .attr('r', 10).attr('fill', 'rgba(124,93,250,0.2)').attr('stroke', 'none')
+        .attr('r', 10).attr('fill', `rgba(${rgb},0.2)`).attr('stroke', 'none')
+        
       // Dot
       g.append('circle').attr('cx', xScale(cur.iter)).attr('cy', yScale(cur.cost))
-        .attr('r', 5).attr('fill', '#7c5dfa')
+        .attr('r', 5).attr('fill', color)
         .attr('stroke', '#fff').attr('stroke-width', 1.5)
-        .attr('filter', 'drop-shadow(0 0 5px rgba(124,93,250,0.9))')
-    }
+        .attr('filter', `drop-shadow(0 0 5px rgba(${rgb},0.9))`)
+    })
 
-  }, [experiment, iteration])
+  }, [experiment, activeIterations])
 
   if (!experiment) return null
 
