@@ -165,24 +165,11 @@ def process_experiment(exp_dir: Path) -> dict | None:
                         vectors.append(vec)
             
             if vectors:
-                X = np.array(vectors)
-                # Keep only unique vectors for fitting PCA to avoid skewing towards convergence point
-                X_unique = np.unique(X, axis=0)
-                if len(X_unique) > 1:
-                    pca = PCA(n_components=min(2, len(X_unique)))
-                    pca.fit(X_unique)
-                    X_pca = pca.transform(X)
-                    
-                    for i, it in enumerate(iterations_list):
-                        global_responses.append({
-                            "iter": it,
-                            "x": float(X_pca[i, 0]),
-                            "y": float(X_pca[i, 1]) if X_pca.shape[1] > 1 else 0.0
-                        })
-                else:
-                    # Only one unique vector
-                    for it in iterations_list:
-                        global_responses.append({"iter": it, "x": 0.0, "y": 0.0})
+                for i, it in enumerate(iterations_list):
+                    global_responses.append({
+                        "iter": it,
+                        "values": vectors[i]
+                    })
                         
         except Exception as e:
             print(f"    WARNING: Failed to parse {global_response_csv.name}: {e}")

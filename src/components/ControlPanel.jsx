@@ -5,7 +5,7 @@
  * iteration mode toggle (All / Key Changes Only),
  * and split screen comparison toggle.
  */
-import styles from './ControlPanel.module.css'
+import styles from "./ControlPanel.module.css";
 
 /**
  * @param {Object} props
@@ -21,41 +21,72 @@ import styles from './ControlPanel.module.css'
  * @param {Object|null} props.experiment - the currently selected experiment (for gamma display)
  */
 export default function ControlPanel({
-  selection, onSelection,
-  colorMode, onColorMode,
-  iterMode, onIterMode,
-  isSplit, onSplitToggle,
+  selection,
+  onSelection,
+  colorMode,
+  onColorMode,
+  iterMode,
+  onIterMode,
+  isSplit,
+  onSplitToggle,
   options,
   experiment,
 }) {
-  const { agentCounts = [], planCounts = [], alphaBetas = [] } = options
+  const { agentCounts = [], planCounts = [], alphaBetas = [] } = options;
 
   // Derived gamma = 1 - α - β
   const gamma = experiment
     ? (1 - experiment.config.alpha - experiment.config.beta).toFixed(2)
-    : '—'
+    : "—";
 
   function handleChange(key, value) {
-    onSelection(prev => ({ ...prev, [key]: value }))
+    onSelection((prev) => ({ ...prev, [key]: value }));
   }
 
   return (
     <header className={`glass ${styles.panel}`}>
       <div className={styles.brand}>
         <span className={styles.brandIcon}>◉</span>
-        <span className={styles.brandName}>EPOS<span className={styles.brandSub}> Visualizer</span></span>
+        <span className={styles.brandName}>
+          EPOS<span className={styles.brandSub}> Visualizer</span>
+        </span>
       </div>
 
       <div className={styles.controls}>
+        {/* ---- Tree Type ---- */}
+        <div className={styles.field}>
+          <div className="field-label">Tree Type</div>
+          <div className="seg-group">
+            <button
+              className={`seg-btn ${selection.treeType === "binary" ? "active" : ""}`}
+              onClick={() => handleChange("treeType", "binary")}
+              id="btn-tree-binary"
+            >
+              Binary
+            </button>
+            <button
+              className={`seg-btn ${selection.treeType === "ternary" ? "active" : ""}`}
+              onClick={() => handleChange("treeType", "ternary")}
+              id="btn-tree-ternary"
+            >
+              Ternary
+            </button>
+          </div>
+        </div>
+
         {/* ---- Agents ---- */}
         <div className={styles.field}>
           <div className="field-label">Agents</div>
           <select
             value={selection.numAgents}
-            onChange={e => handleChange('numAgents', Number(e.target.value))}
+            onChange={(e) => handleChange("numAgents", Number(e.target.value))}
             id="select-agents"
           >
-            {agentCounts.map(n => <option key={n} value={n}>{n}</option>)}
+            {agentCounts.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -64,10 +95,14 @@ export default function ControlPanel({
           <div className="field-label">Plans</div>
           <select
             value={selection.numPlans}
-            onChange={e => handleChange('numPlans', Number(e.target.value))}
+            onChange={(e) => handleChange("numPlans", Number(e.target.value))}
             id="select-plans"
           >
-            {planCounts.map(n => <option key={n} value={n}>{n}</option>)}
+            {planCounts.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -76,10 +111,10 @@ export default function ControlPanel({
           <div className="field-label">Weights (α, β, γ)</div>
           <select
             value={`${selection.alpha},${selection.beta}`}
-            onChange={e => {
-              const [a, b] = e.target.value.split(',').map(Number);
-              handleChange('alpha', a);
-              handleChange('beta', b);
+            onChange={(e) => {
+              const [a, b] = e.target.value.split(",").map(Number);
+              handleChange("alpha", a);
+              handleChange("beta", b);
             }}
             id="select-weights"
           >
@@ -101,15 +136,19 @@ export default function ControlPanel({
           <div className="field-label">View</div>
           <div className="seg-group">
             <button
-              className={`seg-btn ${!isSplit ? 'active' : ''}`}
+              className={`seg-btn ${!isSplit ? "active" : ""}`}
               onClick={() => onSplitToggle(false)}
               id="btn-view-single"
-            >Single</button>
+            >
+              Single
+            </button>
             <button
-              className={`seg-btn ${isSplit ? 'active' : ''}`}
+              className={`seg-btn ${isSplit ? "active" : ""}`}
               onClick={() => onSplitToggle(true)}
               id="btn-view-split"
-            >Compare</button>
+            >
+              Compare
+            </button>
           </div>
         </div>
 
@@ -118,15 +157,19 @@ export default function ControlPanel({
           <div className="field-label">Color by</div>
           <div className="seg-group">
             <button
-              className={`seg-btn ${colorMode === 'complex' ? 'active' : ''}`}
-              onClick={() => onColorMode('complex')}
+              className={`seg-btn ${colorMode === "complex" ? "active" : ""}`}
+              onClick={() => onColorMode("complex")}
               id="btn-color-complex"
-            >Complex Cost</button>
+            >
+              Complex Cost
+            </button>
             <button
-              className={`seg-btn ${colorMode === 'local' ? 'active' : ''}`}
-              onClick={() => onColorMode('local')}
+              className={`seg-btn ${colorMode === "local" ? "active" : ""}`}
+              onClick={() => onColorMode("local")}
               id="btn-color-local"
-            >Local Cost</button>
+            >
+              Local Cost
+            </button>
           </div>
         </div>
 
@@ -135,18 +178,22 @@ export default function ControlPanel({
           <div className="field-label">Iterations</div>
           <div className="seg-group">
             <button
-              className={`seg-btn ${iterMode === 'all' ? 'active' : ''}`}
-              onClick={() => onIterMode('all')}
+              className={`seg-btn ${iterMode === "all" ? "active" : ""}`}
+              onClick={() => onIterMode("all")}
               id="btn-iter-all"
-            >All</button>
+            >
+              All
+            </button>
             <button
-              className={`seg-btn ${iterMode === 'key' ? 'active' : ''}`}
-              onClick={() => onIterMode('key')}
+              className={`seg-btn ${iterMode === "key" ? "active" : ""}`}
+              onClick={() => onIterMode("key")}
               id="btn-iter-key"
-            >Key Changes</button>
+            >
+              Key Changes
+            </button>
           </div>
         </div>
       </div>
     </header>
-  )
+  );
 }

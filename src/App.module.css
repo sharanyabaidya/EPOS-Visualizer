@@ -60,8 +60,12 @@
   backdrop-filter: blur(8px);
   z-index: 10;
 }
-.badgeA { color: var(--accent); }
-.badgeB { color: var(--accent-light); }
+.badgeA {
+  color: var(--accent);
+}
+.badgeB {
+  color: var(--accent-light);
+}
 
 .sidebar {
   width: 220px;
@@ -112,8 +116,12 @@
   letter-spacing: 0.1em;
   padding-left: 4px;
 }
-.iterColA .iterColLabel { color: var(--accent); }
-.iterColB .iterColLabel { color: var(--accent-light); }
+.iterColA .iterColLabel {
+  color: var(--accent);
+}
+.iterColB .iterColLabel {
+  color: var(--accent-light);
+}
 
 .chartArea {
   flex: 1;
@@ -123,8 +131,13 @@
   gap: 16px;
 }
 
-.chartArea > div {
+.costChartContainer {
   flex: 1;
+  min-width: 0;
+}
+
+.vectorChartContainer {
+  flex: 2;
   min-width: 0;
 }
 
@@ -173,9 +186,16 @@
   font-weight: 600;
   color: var(--text-primary);
 }
-.infoAccent { color: var(--accent); }
-.infoAccentTeal { color: var(--accent-light); }
-.infoSmall  { font-size: 10px; word-break: break-all; }
+.infoAccent {
+  color: var(--accent);
+}
+.infoAccentTeal {
+  color: var(--accent-light);
+}
+.infoSmall {
+  font-size: 10px;
+  word-break: break-all;
+}
 
 .weightBars {
   display: flex;
@@ -231,7 +251,11 @@
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
-@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .errorIcon {
   font-size: 36px;
   color: var(--danger);
@@ -319,10 +343,14 @@
 }
 
 /* Split Compare Consistency Colors */
-.headerA, .planA, .costA {
+.headerA,
+.planA,
+.costA {
   color: var(--accent) !important;
 }
 
-.headerB, .planB, .costB {
+.headerB,
+.planB,
+.costB {
   color: var(--accent-light) !important;
 }

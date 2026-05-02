@@ -25,19 +25,19 @@
  *   │  GlobalCostChart (D3 line chart with A and B markers)                  │
  *   └────────────────────────────────────────────────────────────────────────┘
  */
-import { useState, useEffect, useCallback } from 'react'
-import ControlPanel from './components/ControlPanel.jsx'
-import TreeViewer from './components/TreeViewer.jsx'
-import IterationControls from './components/IterationControls.jsx'
-import GlobalCostChart from './components/GlobalCostChart.jsx'
-import GlobalResponseChart from './components/GlobalResponseChart.jsx'
-import { useExperiment, useDropdownOptions } from './hooks/useExperiment.js'
-import styles from './App.module.css'
+import { useState, useEffect, useCallback } from "react";
+import ControlPanel from "./components/ControlPanel.jsx";
+import TreeViewer from "./components/TreeViewer.jsx";
+import IterationControls from "./components/IterationControls.jsx";
+import GlobalCostChart from "./components/GlobalCostChart.jsx";
+import GlobalResponseChart from "./components/GlobalResponseChart.jsx";
+import { useExperiment, useDropdownOptions } from "./hooks/useExperiment.js";
+import styles from "./App.module.css";
 
 export default function App() {
-  const [experiments, setExperiments] = useState(null)
-  const [loading, setLoading]         = useState(true)
-  const [error, setError]             = useState(null)
+  const [experiments, setExperiments] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // Selected experiment parameters
   const [selection, setSelection] = useState({
@@ -45,94 +45,117 @@ export default function App() {
     numPlans: 5,
     alpha: 0.0,
     beta: 0.0,
-  })
+    treeType: "binary", // 'binary' | 'ternary'
+  });
 
-  const [iterationA, setIterationA] = useState(0)
-  const [iterationB, setIterationB] = useState(0)
-  const [isSplit, setIsSplit]       = useState(false)
-  
-  const [colorMode, setColorMode] = useState('complex')  // 'complex' | 'local'
-  const [iterMode, setIterMode]   = useState('all')       // 'all' | 'key'
+  const [iterationA, setIterationA] = useState(0);
+  const [iterationB, setIterationB] = useState(0);
+  const [isSplit, setIsSplit] = useState(false);
+
+  const [colorMode, setColorMode] = useState("complex"); // 'complex' | 'local'
+  const [iterMode, setIterMode] = useState("all"); // 'all' | 'key'
 
   // Load experiments.json on mount
   useEffect(() => {
-    fetch('/data/experiments.json')
-      .then(r => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`)
-        return r.json()
+    fetch("/data/experiments.json")
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
       })
-      .then(data => {
-        setExperiments(data.experiments)
-        setLoading(false)
+      .then((data) => {
+        setExperiments(data.experiments);
+        setLoading(false);
       })
-      .catch(err => {
-        console.error('Failed to load experiments.json:', err)
-        setError(err.message)
-        setLoading(false)
-      })
-  }, [])
+      .catch((err) => {
+        console.error("Failed to load experiments.json:", err);
+        setError(err.message);
+        setLoading(false);
+      });
+  }, []);
 
-  const experiment = useExperiment(experiments, selection)
-  const options = useDropdownOptions(experiments)
+  const experiment = useExperiment(experiments, selection);
+  const options = useDropdownOptions(experiments, selection.treeType);
 
   // When dropdowns change, if no matching experiment exists, find the closest valid one
   useEffect(() => {
     if (!experiment && experiments?.length) {
-      const subset = experiments.filter(e => 
-        e.config.numAgents === selection.numAgents && 
-        e.config.numPlans === selection.numPlans
+      const isTernarySelected = selection.treeType === "ternary";
+      const treeFiltered = experiments.filter((e) => {
+        const isTernaryExp = e.id.includes("_ternary");
+        return isTernarySelected ? isTernaryExp : !isTernaryExp;
+      });
+
+      if (!treeFiltered.length) return;
+
+      const subset = treeFiltered.filter(
+        (e) =>
+          e.config.numAgents === selection.numAgents &&
+          e.config.numPlans === selection.numPlans,
       );
-      
-      let fallback = subset[0] || experiments[0];
-      
-      const matchAlpha = subset.find(e => Math.abs(e.config.alpha - selection.alpha) < 0.001);
-      const matchBeta = subset.find(e => Math.abs(e.config.beta - selection.beta) < 0.001);
-      
+
+      let fallback = subset[0] || treeFiltered[0];
+
+      const matchAlpha = subset.find(
+        (e) => Math.abs(e.config.alpha - selection.alpha) < 0.001,
+      );
+      const matchBeta = subset.find(
+        (e) => Math.abs(e.config.beta - selection.beta) < 0.001,
+      );
+
       if (matchAlpha) fallback = matchAlpha;
       else if (matchBeta) fallback = matchBeta;
 
-      setSelection({
+      setSelection((prev) => ({
+        ...prev,
         numAgents: fallback.config.numAgents,
         numPlans: fallback.config.numPlans,
         alpha: fallback.config.alpha,
         beta: fallback.config.beta,
-      });
+      }));
     }
   }, [experiment, experiments, selection]);
 
   // When experiment changes, reset iteration
   useEffect(() => {
-    setIterationA(0)
-    setIterationB(0)
-  }, [experiment?.id])
+    setIterationA(0);
+    setIterationB(0);
+  }, [experiment?.id]);
 
   // Sync B to A when disabling split
   useEffect(() => {
     if (!isSplit) {
-      setIterationB(iterationA)
+      setIterationB(iterationA);
     }
-  }, [isSplit])
+  }, [isSplit]);
 
   const handleIterChangeA = useCallback((valOrFn) => {
-    setIterationA(prev => typeof valOrFn === 'function' ? valOrFn(prev) : valOrFn)
-  }, [])
+    setIterationA((prev) =>
+      typeof valOrFn === "function" ? valOrFn(prev) : valOrFn,
+    );
+  }, []);
   const handleIterChangeB = useCallback((valOrFn) => {
-    setIterationB(prev => typeof valOrFn === 'function' ? valOrFn(prev) : valOrFn)
-  }, [])
+    setIterationB((prev) =>
+      typeof valOrFn === "function" ? valOrFn(prev) : valOrFn,
+    );
+  }, []);
 
-  if (loading) return <LoadingScreen />
-  if (error)   return <ErrorScreen message={error} />
+  if (loading) return <LoadingScreen />;
+  if (error) return <ErrorScreen message={error} />;
 
   // Derive global cost + experiment summary for sidebar
-  const iterDataA = experiment?.iterations?.[iterationA]
+  const iterDataA = experiment?.iterations?.[iterationA];
   const globalCostA = iterDataA
-    ? iterDataA.agents.reduce((max, a) => Math.max(max, a.complexCost), 0).toFixed(4)
-    : '—'
-    
-  const iterDataB = experiment?.iterations?.[iterationB]
+    ? iterDataA.agents
+        .reduce((max, a) => Math.max(max, a.complexCost), 0)
+        .toFixed(4)
+    : "—";
+
+  const iterDataB = experiment?.iterations?.[iterationB];
   const globalCostB = iterDataB
-    ? iterDataB.agents.reduce((max, a) => Math.max(max, a.complexCost), 0).toFixed(4)
-    : '—'
+    ? iterDataB.agents
+        .reduce((max, a) => Math.max(max, a.complexCost), 0)
+        .toFixed(4)
+    : "—";
 
   return (
     <div className={styles.app}>
@@ -151,21 +174,29 @@ export default function App() {
 
       <main className={styles.main}>
         {/* Tree visualization */}
-        <div className={`${styles.treeArea} ${isSplit ? styles.treeAreaSplit : ''}`}>
+        <div
+          className={`${styles.treeArea} ${isSplit ? styles.treeAreaSplit : ""}`}
+        >
           <div className={styles.treeHalf}>
-            {isSplit && <div className={`${styles.treeBadge} ${styles.badgeA}`}>Iteration A</div>}
+            {isSplit && (
+              <div className={`${styles.treeBadge} ${styles.badgeA}`}>
+                Iteration A
+              </div>
+            )}
             <TreeViewer
               experiment={experiment}
               iteration={iterationA}
               colorMode={colorMode}
             />
           </div>
-          
+
           {isSplit && (
             <>
               <div className={styles.treeDivider} />
               <div className={styles.treeHalf}>
-                <div className={`${styles.treeBadge} ${styles.badgeB}`}>Iteration B</div>
+                <div className={`${styles.treeBadge} ${styles.badgeB}`}>
+                  Iteration B
+                </div>
                 <TreeViewer
                   experiment={experiment}
                   iteration={iterationB}
@@ -177,9 +208,11 @@ export default function App() {
         </div>
 
         {/* Info sidebar */}
-        <aside className={`glass ${styles.sidebar} ${isSplit ? styles.sidebarWide : ''}`}>
-          <SidebarInfo 
-            experiment={experiment} 
+        <aside
+          className={`glass ${styles.sidebar} ${isSplit ? styles.sidebarWide : ""}`}
+        >
+          <SidebarInfo
+            experiment={experiment}
             iterationA={iterationA}
             iterationB={iterationB}
             globalCostA={globalCostA}
@@ -191,8 +224,12 @@ export default function App() {
       </main>
 
       {/* Bottom: iteration controls + cost chart */}
-      <footer className={`${styles.footer} ${isSplit ? styles.footerSplit : ''}`}>
-        <div className={`${styles.iterArea} ${isSplit ? styles.iterAreaSplit : ''}`}>
+      <footer
+        className={`${styles.footer} ${isSplit ? styles.footerSplit : ""}`}
+      >
+        <div
+          className={`${styles.iterArea} ${isSplit ? styles.iterAreaSplit : ""}`}
+        >
           <div className={`${styles.iterCol} ${styles.iterColA}`}>
             {isSplit && <div className={styles.iterColLabel}>Iteration A</div>}
             <IterationControls
@@ -202,7 +239,7 @@ export default function App() {
               iterMode={iterMode}
             />
           </div>
-          
+
           {isSplit && (
             <div className={`${styles.iterCol} ${styles.iterColB}`}>
               <div className={styles.iterColLabel}>Iteration B</div>
@@ -215,65 +252,90 @@ export default function App() {
             </div>
           )}
         </div>
-        
+
         <div className={styles.chartArea}>
-          <GlobalCostChart
-            experiment={experiment}
-            activeIterations={isSplit ? [iterationA, iterationB] : [iterationA]}
-            onIteration={handleIterChangeA}
-          />
-          <GlobalResponseChart
-            experiment={experiment}
-            activeIterations={isSplit ? [iterationA, iterationB] : [iterationA]}
-          />
+          <div className={styles.costChartContainer}>
+            <GlobalCostChart
+              experiment={experiment}
+              activeIterations={
+                isSplit ? [iterationA, iterationB] : [iterationA]
+              }
+              onIteration={handleIterChangeA}
+            />
+          </div>
+          <div className={styles.vectorChartContainer}>
+            <GlobalResponseChart
+              experiment={experiment}
+              activeIterations={
+                isSplit ? [iterationA, iterationB] : [iterationA]
+              }
+            />
+          </div>
         </div>
       </footer>
     </div>
-  )
+  );
 }
 
 /** Sidebar summary card + Agent Plans Table */
-function SidebarInfo({ experiment, iterationA, iterationB, globalCostA, globalCostB, colorMode, isSplit }) {
-  if (!experiment) return (
-    <div className={styles.sidebarEmpty}>No experiment selected</div>
-  )
-  const { config, iterations } = experiment
-  const gamma = (1 - config.alpha - config.beta).toFixed(2)
-  
-  const iterDataA = iterations[iterationA] ?? iterations[0]
-  const agentsA = iterDataA?.agents || []
-  
-  const iterDataB = isSplit ? (iterations[iterationB] ?? iterations[0]) : null
-  const agentsB = iterDataB?.agents || []
+function SidebarInfo({
+  experiment,
+  iterationA,
+  iterationB,
+  globalCostA,
+  globalCostB,
+  colorMode,
+  isSplit,
+}) {
+  if (!experiment)
+    return <div className={styles.sidebarEmpty}>No experiment selected</div>;
+  const { config, iterations } = experiment;
+  const gamma = (1 - config.alpha - config.beta).toFixed(2);
 
-  const costLabel = colorMode === 'complex' ? 'Complex' : 'Local'
+  const iterDataA = iterations[iterationA] ?? iterations[0];
+  const agentsA = iterDataA?.agents || [];
+
+  const iterDataB = isSplit ? (iterations[iterationB] ?? iterations[0]) : null;
+  const agentsB = iterDataB?.agents || [];
+
+  const costLabel = colorMode === "complex" ? "Complex" : "Local";
 
   return (
     <div className={styles.sidebarContent}>
       <div className={styles.sidebarTitle}>Experiment</div>
 
       <div className={styles.infoGrid}>
-        <InfoRow label="Agents"     value={config.numAgents} />
-        <InfoRow label="Plans"      value={config.numPlans} />
+        <InfoRow label="Agents" value={config.numAgents} />
+        <InfoRow label="Plans" value={config.numPlans} />
         <InfoRow label="Iterations" value={config.numIterations} />
-        <InfoRow label="Dataset"    value={config.dataset ?? '—'} small />
+        <InfoRow label="Dataset" value={config.dataset ?? "—"} small />
       </div>
 
       <div className={styles.sidebarDivider} />
       <div className={styles.sidebarTitle}>Weights</div>
 
       <div className={styles.weightBars}>
-        <WeightBar label="α local"    value={config.alpha} color="#4fd1c5" />
-        <WeightBar label="β unfair"   value={config.beta}  color="#7c5dfa" />
-        <WeightBar label="γ global"   value={parseFloat(gamma)} color="#fbbf24" />
+        <WeightBar label="α local" value={config.alpha} color="#4fd1c5" />
+        <WeightBar label="β unfair" value={config.beta} color="#7c5dfa" />
+        <WeightBar label="γ global" value={parseFloat(gamma)} color="#fbbf24" />
       </div>
 
       <div className={styles.sidebarDivider} />
-      <div className={styles.sidebarTitle}>{isSplit ? 'Current States' : 'Current State'}</div>
+      <div className={styles.sidebarTitle}>
+        {isSplit ? "Current States" : "Current State"}
+      </div>
 
       <div className={styles.infoGrid}>
-        <InfoRow label={isSplit ? 'Iter A' : 'Iteration'}   value={iterationA} labelAccent={isSplit ? 'purple' : null} />
-        <InfoRow label={isSplit ? 'Cost A' : 'Global Cost'} value={globalCostA} accent />
+        <InfoRow
+          label={isSplit ? "Iter A" : "Iteration"}
+          value={iterationA}
+          labelAccent={isSplit ? "purple" : null}
+        />
+        <InfoRow
+          label={isSplit ? "Cost A" : "Global Cost"}
+          value={globalCostA}
+          accent
+        />
         {isSplit && (
           <>
             <InfoRow label="Iter B" value={iterationB} labelAccent="teal" />
@@ -283,59 +345,98 @@ function SidebarInfo({ experiment, iterationA, iterationB, globalCostA, globalCo
       </div>
 
       {/* Agent Plans Table */}
-      <div className={`${styles.agentTableContainer} ${isSplit ? styles.tableContainerSplit : ''}`}>
-        <div className={`${styles.agentTableHeader} ${isSplit ? styles.tableHeaderSplit : ''}`}>
+      <div
+        className={`${styles.agentTableContainer} ${isSplit ? styles.tableContainerSplit : ""}`}
+      >
+        <div
+          className={`${styles.agentTableHeader} ${isSplit ? styles.tableHeaderSplit : ""}`}
+        >
           <span>Agent</span>
-          <span className={isSplit ? styles.headerA : ''}>{isSplit ? 'Plan A' : 'Plan'}</span>
+          <span className={isSplit ? styles.headerA : ""}>
+            {isSplit ? "Plan A" : "Plan"}
+          </span>
           {isSplit && <span className={styles.headerB}>Plan B</span>}
-          <span className={isSplit ? styles.headerA : ''} style={{ textAlign: 'right' }}>{isSplit ? 'Cost A' : costLabel}</span>
-          {isSplit && <span className={styles.headerB} style={{ textAlign: 'right' }}>Cost B</span>}
+          <span
+            className={isSplit ? styles.headerA : ""}
+            style={{ textAlign: "right" }}
+          >
+            {isSplit ? "Cost A" : costLabel}
+          </span>
+          {isSplit && (
+            <span className={styles.headerB} style={{ textAlign: "right" }}>
+              Cost B
+            </span>
+          )}
         </div>
         <div className={styles.agentTableBody}>
           {agentsA.map((a, i) => {
-            const b = isSplit ? agentsB[i] : null
-            const changed = isSplit && b && a.plan !== b.plan
-            const costA = (colorMode === 'complex' ? a.complexCost : a.localCost).toFixed(4)
-            const costB = b ? (colorMode === 'complex' ? b.complexCost : b.localCost).toFixed(4) : null
+            const b = isSplit ? agentsB[i] : null;
+            const changed = isSplit && b && a.plan !== b.plan;
+            const costA = (
+              colorMode === "complex" ? a.complexCost : a.localCost
+            ).toFixed(4);
+            const costB = b
+              ? (colorMode === "complex" ? b.complexCost : b.localCost).toFixed(
+                  4,
+                )
+              : null;
 
             return (
-              <div key={a.id} className={`${styles.agentTableRow} ${isSplit ? styles.tableRowSplit : ''} ${changed ? styles.rowChanged : ''}`}>
+              <div
+                key={a.id}
+                className={`${styles.agentTableRow} ${isSplit ? styles.tableRowSplit : ""} ${changed ? styles.rowChanged : ""}`}
+              >
                 <span className={styles.agentId}>{a.id}</span>
-                <span className={`${styles.agentPlan} ${isSplit ? styles.planA : ''}`} title={`Plan ${a.plan}`}>
+                <span
+                  className={`${styles.agentPlan} ${isSplit ? styles.planA : ""}`}
+                  title={`Plan ${a.plan}`}
+                >
                   {isSplit ? a.plan : `Plan ${a.plan}`}
                 </span>
                 {isSplit && (
-                  <span className={`${styles.agentPlan} ${styles.planB}`} title={`Plan ${b.plan}`}>
+                  <span
+                    className={`${styles.agentPlan} ${styles.planB}`}
+                    title={`Plan ${b.plan}`}
+                  >
                     {b.plan}
                   </span>
                 )}
-                <span className={`${styles.agentCost} ${isSplit ? styles.costA : ''}`}>{costA}</span>
-                {isSplit && <span className={`${styles.agentCost} ${styles.costB}`}>{costB}</span>}
+                <span
+                  className={`${styles.agentCost} ${isSplit ? styles.costA : ""}`}
+                >
+                  {costA}
+                </span>
+                {isSplit && (
+                  <span className={`${styles.agentCost} ${styles.costB}`}>
+                    {costB}
+                  </span>
+                )}
               </div>
-            )
+            );
           })}
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function InfoRow({ label, value, accent, labelAccent, small }) {
   let valClass = styles.infoValue;
-  if (accent === true || accent === 'purple') valClass += ` ${styles.infoAccent}`;
-  if (accent === 'teal') valClass += ` ${styles.infoAccentTeal}`;
+  if (accent === true || accent === "purple")
+    valClass += ` ${styles.infoAccent}`;
+  if (accent === "teal") valClass += ` ${styles.infoAccentTeal}`;
   if (small) valClass += ` ${styles.infoSmall}`;
 
   let labClass = styles.infoLabel;
-  if (labelAccent === 'teal') labClass += ` ${styles.infoAccentTeal}`;
-  else if (labelAccent === 'purple') labClass += ` ${styles.infoAccent}`;
+  if (labelAccent === "teal") labClass += ` ${styles.infoAccentTeal}`;
+  else if (labelAccent === "purple") labClass += ` ${styles.infoAccent}`;
 
   return (
     <>
       <span className={labClass}>{label}</span>
       <span className={valClass}>{value}</span>
     </>
-  )
+  );
 }
 
 function WeightBar({ label, value, color }) {
@@ -343,11 +444,14 @@ function WeightBar({ label, value, color }) {
     <div className={styles.weightRow}>
       <span className={styles.weightLabel}>{label}</span>
       <div className={styles.weightTrack}>
-        <div className={styles.weightFill} style={{ width: `${value * 100}%`, background: color }} />
+        <div
+          className={styles.weightFill}
+          style={{ width: `${value * 100}%`, background: color }}
+        />
       </div>
       <span className={styles.weightVal}>{value.toFixed(1)}</span>
     </div>
-  )
+  );
 }
 
 function LoadingScreen() {
@@ -356,7 +460,7 @@ function LoadingScreen() {
       <div className={styles.loadingSpinner} />
       <p>Loading experiment data…</p>
     </div>
-  )
+  );
 }
 
 function ErrorScreen({ message }) {
@@ -364,9 +468,10 @@ function ErrorScreen({ message }) {
     <div className={styles.fullScreen}>
       <div className={styles.errorIcon}>⚠</div>
       <p>Failed to load data: {message}</p>
-      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
-        Make sure the dev server is running from the EPOS_Web_Visualizer directory.
+      <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8 }}>
+        Make sure the dev server is running from the EPOS_Web_Visualizer
+        directory.
       </p>
     </div>
-  )
+  );
 }
