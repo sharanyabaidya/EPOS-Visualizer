@@ -8,8 +8,8 @@
 import { useEffect, useRef, useState } from 'react'
 import styles from './IterationControls.module.css'
 
-const SPEEDS = [500, 1000, 2000] // ms per frame
-const SPEED_LABELS = ['2×', '1×', '0.5×']
+const SPEEDS = [500] // ms per frame
+const SPEED_LABELS = ['1×']
 
 /**
  * @param {Object}   props.experiment    – current experiment object
@@ -19,7 +19,7 @@ const SPEED_LABELS = ['2×', '1×', '0.5×']
  */
 export default function IterationControls({ experiment, iteration, onIteration, iterMode }) {
   const [playing, setPlaying]   = useState(false)
-  const [speedIdx, setSpeedIdx] = useState(1) // default 1×
+  const [speedIdx, setSpeedIdx] = useState(0) // default 1×
   const timerRef = useRef(null)
 
   const keyIters = experiment?.keyIterations ?? []
@@ -116,14 +116,6 @@ export default function IterationControls({ experiment, iteration, onIteration, 
         id="btn-step-fwd"
         title="Next iteration"
       >›</button>
-
-      {/* Speed */}
-      <button
-        className={`btn btn-ghost ${styles.speedBtn}`}
-        onClick={() => setSpeedIdx(i => (i + 1) % SPEEDS.length)}
-        id="btn-speed"
-        title="Change speed"
-      >{SPEED_LABELS[speedIdx]}</button>
     </div>
   )
 }

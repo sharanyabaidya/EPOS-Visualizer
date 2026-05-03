@@ -93,7 +93,7 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  width: 340px;
+  width: 260px;
 }
 
 .iterAreaSplit {
@@ -132,12 +132,12 @@
 }
 
 .costChartContainer {
-  flex: 1;
+  flex: 0.8;
   min-width: 0;
 }
 
 .vectorChartContainer {
-  flex: 2;
+  flex: 2.2;
   min-width: 0;
 }
 
