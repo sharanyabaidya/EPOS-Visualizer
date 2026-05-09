@@ -32,7 +32,7 @@ export default function ControlPanel({
   options,
   experiment,
 }) {
-  const { agentCounts = [], planCounts = [], alphaBetas = [] } = options;
+  const { agentCounts = [], planCounts = [], alphaBetas = [], simulations = [] } = options;
 
   // Derived gamma = 1 - α - β
   const gamma = experiment
@@ -101,6 +101,22 @@ export default function ControlPanel({
             {planCounts.map((n) => (
               <option key={n} value={n}>
                 {n}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* ---- Simulation ---- */}
+        <div className={styles.field}>
+          <div className="field-label">Simulation</div>
+          <select
+            value={selection.simulation}
+            onChange={(e) => handleChange("simulation", Number(e.target.value))}
+            id="select-simulation"
+          >
+            {simulations.map((s) => (
+              <option key={s} value={s}>
+                {s}
               </option>
             ))}
           </select>
