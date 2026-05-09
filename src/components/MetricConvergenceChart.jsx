@@ -20,6 +20,7 @@ import styles from "./GlobalCostChart.module.css";
 export default function MetricConvergenceChart({
   data = [],
   title = "Convergence",
+  showTitle = true,
   yLabel = "Value",
   color = "#7c5dfa",
   activeIterations = [],
@@ -227,7 +228,7 @@ export default function MetricConvergenceChart({
 
   return (
     <div className={`glass ${styles.wrapper}`}>
-      <div className={styles.title}>{title}</div>
+      {showTitle && <div className={styles.title}>{title}</div>}
       <div className={styles.chartWrapper} ref={wrapperRef}>
         <svg ref={svgRef} className={styles.chart} />
       </div>

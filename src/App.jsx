@@ -35,7 +35,7 @@ import LocalCostChart from "./components/LocalCostChart.jsx";
 import { useExperiment, useDropdownOptions } from "./hooks/useExperiment.js";
 import styles from "./App.module.css";
 
-/** Metric definitions for the convergence chart selector */
+/** Metric definitions for the convergence chart selector (left panel) */
 const METRIC_CONFIGS = {
   globalCost: {
     label: "Global Cost",
@@ -66,14 +66,15 @@ const METRIC_CONFIGS = {
     extract: (agents) =>
       agents.reduce((s, a) => s + a.localCost, 0) / agents.length,
   },
-  complexCost: {
-    label: "Complex Cost",
-    title: "Complex Cost Convergence",
-    yLabel: "Avg Complex Cost",
-    color: "#fbbf24",
-    extract: (agents) =>
-      agents.reduce((s, a) => s + a.complexCost, 0) / agents.length,
-  },
+};
+
+/** Fixed config for the Complex Cost right panel */
+const COMPLEX_COST_CONFIG = {
+  title: "Complex Cost Convergence",
+  yLabel: "Avg Complex Cost",
+  color: "#fbbf24",
+  extract: (agents) =>
+    agents.reduce((s, a) => s + a.complexCost, 0) / agents.length,
 };
 
 export default function App() {
@@ -124,11 +125,20 @@ export default function App() {
   const activeMetricConfig = METRIC_CONFIGS[convergenceMetric];
   const metricData = useMemo(() => {
     if (!experiment?.iterations) return [];
-    return experiment.iterations.map((it) => ({
+    return experiment.iterations.slice(0, 10).map((it) => ({
       iter: it.iteration,
       value: activeMetricConfig.extract(it.agents),
     }));
   }, [experiment, activeMetricConfig]);
+
+  // Fixed Complex Cost data for the right panel
+  const complexCostData = useMemo(() => {
+    if (!experiment?.iterations) return [];
+    return experiment.iterations.slice(0, 10).map((it) => ({
+      iter: it.iteration,
+      value: COMPLEX_COST_CONFIG.extract(it.agents),
+    }));
+  }, [experiment]);
 
   // When dropdowns change, if no matching experiment exists, find the closest valid one
   useEffect(() => {
@@ -280,36 +290,49 @@ export default function App() {
         </aside>
       </main>
 
-      {/* Bottom: iteration controls + cost chart */}
+      {/* Bottom: convergence analytics + charts */}
       <footer
         className={`${styles.footer} ${isSplit ? styles.footerSplit : ""}`}
       >
-        <div
-          className={`${styles.iterArea} ${isSplit ? styles.iterAreaSplit : ""}`}
-        >
-          <div className={`glass ${styles.metricSelector}`}>
-            <div className="field-label">Convergence Metric</div>
-            <select
-              value={convergenceMetric}
-              onChange={(e) => setConvergenceMetric(e.target.value)}
-              id="select-metric"
-            >
-              {Object.entries(METRIC_CONFIGS).map(([key, cfg]) => (
-                <option key={key} value={key}>
-                  {cfg.label}
-                </option>
-              ))}
-            </select>
+        <div className={styles.convergenceSection}>
+          {/* Left panel: dropdown + dynamic metric graph */}
+          <div className={styles.convergenceLeft}>
+            <div className={styles.convergenceDropdown}>
+              <select
+                value={convergenceMetric}
+                onChange={(e) => setConvergenceMetric(e.target.value)}
+                id="select-metric"
+              >
+                {Object.entries(METRIC_CONFIGS).map(([key, cfg]) => (
+                  <option key={key} value={key}>
+                    {cfg.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className={styles.convergenceChart}>
+              <MetricConvergenceChart
+                data={metricData}
+                title={activeMetricConfig.title}
+                showTitle={false}
+                yLabel={activeMetricConfig.yLabel}
+                color={activeMetricConfig.color}
+                activeIterations={
+                  isSplit ? [iterationA, iterationB] : [iterationA]
+                }
+                onIteration={handleIterChangeA}
+                keyIterations={experiment?.keyIterations ?? []}
+              />
+            </div>
           </div>
-        </div>
 
-        <div className={styles.chartArea}>
-          <div className={styles.costChartContainer}>
+          {/* Right panel: fixed Complex Cost graph */}
+          <div className={styles.convergenceRight}>
             <MetricConvergenceChart
-              data={metricData}
-              title={activeMetricConfig.title}
-              yLabel={activeMetricConfig.yLabel}
-              color={activeMetricConfig.color}
+              data={complexCostData}
+              title={COMPLEX_COST_CONFIG.title}
+              yLabel={COMPLEX_COST_CONFIG.yLabel}
+              color={COMPLEX_COST_CONFIG.color}
               activeIterations={
                 isSplit ? [iterationA, iterationB] : [iterationA]
               }
@@ -317,6 +340,9 @@ export default function App() {
               keyIterations={experiment?.keyIterations ?? []}
             />
           </div>
+        </div>
+
+        <div className={styles.chartArea}>
           <div className={styles.vectorChartContainer}>
             <GlobalResponseChart
               experiment={experiment}

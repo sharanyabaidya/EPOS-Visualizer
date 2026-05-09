@@ -103,60 +103,61 @@
   flex-shrink: 0;
 }
 
-.iterArea {
-  flex-shrink: 0;
+.convergenceSection {
   display: flex;
-  align-items: center;
-  width: 260px;
-}
-
-.iterAreaSplit {
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
   gap: 12px;
+  flex: 1.2;
+  min-width: 0;
+  min-height: 0;
 }
 
-.metricSelector {
+.convergenceLeft {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
+  gap: 0;
+  background: var(--bg-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-glass);
   border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.convergenceDropdown {
+  padding: 10px 14px 6px;
+  flex-shrink: 0;
+}
+
+.convergenceDropdown select {
   width: 100%;
 }
 
-.iterCol {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.convergenceChart {
+  flex: 1;
+  min-height: 0;
 }
 
-.iterColLabel {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding-left: 4px;
+.convergenceChart :global(.glass) {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  border-radius: 0;
 }
-.iterColA .iterColLabel {
-  color: var(--accent);
-}
-.iterColB .iterColLabel {
-  color: var(--accent-light);
+
+.convergenceRight {
+  flex: 1;
+  min-width: 0;
 }
 
 .chartArea {
-  flex: 1;
+  flex: 1.8;
   min-width: 0;
   min-height: 0;
   display: flex;
   gap: 16px;
-}
-
-.costChartContainer {
-  flex: 0.8;
-  min-width: 0;
 }
 
 .vectorChartContainer {
