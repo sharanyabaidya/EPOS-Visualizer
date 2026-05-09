@@ -71,6 +71,6 @@ export function useDropdownOptions(experiments, treeType) {
       })
       .sort((p1, p2) => p1.alpha - p2.alpha || p1.beta - p2.beta);
 
-    return { agentCounts, planCounts, alphaBetas };
+    return { agentCounts, planCounts, alphaBetas, simulations: [1] };
   }, [experiments, treeType]);
 }

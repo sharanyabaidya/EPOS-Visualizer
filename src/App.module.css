@@ -68,7 +68,7 @@
 }
 
 .sidebar {
-  width: 220px;
+  width: 300px;
   flex-shrink: 0;
   border-radius: var(--radius-md);
   overflow-y: auto;
@@ -78,7 +78,21 @@
 }
 
 .sidebarWide {
-  width: 380px;
+  width: 440px;
+}
+
+.sidebarIterSection {
+  padding: 0 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebarIterSection :global(.glass) {
+  background: rgba(0, 0, 0, 0.12);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 10px 14px;
 }
 
 .footer {
@@ -101,6 +115,15 @@
   align-items: stretch;
   justify-content: center;
   gap: 12px;
+}
+
+.metricSelector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  width: 100%;
 }
 
 .iterCol {
@@ -137,7 +160,12 @@
 }
 
 .vectorChartContainer {
-  flex: 2.2;
+  flex: 1.4;
+  min-width: 0;
+}
+
+.localCostChartContainer {
+  flex: 1.0;
   min-width: 0;
 }
 

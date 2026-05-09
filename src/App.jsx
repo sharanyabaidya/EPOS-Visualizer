@@ -25,14 +25,56 @@
  *   │  GlobalCostChart (D3 line chart with A and B markers)                  │
  *   └────────────────────────────────────────────────────────────────────────┘
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import ControlPanel from "./components/ControlPanel.jsx";
 import TreeViewer from "./components/TreeViewer.jsx";
 import IterationControls from "./components/IterationControls.jsx";
-import GlobalCostChart from "./components/GlobalCostChart.jsx";
+import MetricConvergenceChart from "./components/MetricConvergenceChart.jsx";
 import GlobalResponseChart from "./components/GlobalResponseChart.jsx";
+import LocalCostChart from "./components/LocalCostChart.jsx";
 import { useExperiment, useDropdownOptions } from "./hooks/useExperiment.js";
 import styles from "./App.module.css";
+
+/** Metric definitions for the convergence chart selector */
+const METRIC_CONFIGS = {
+  globalCost: {
+    label: "Global Cost",
+    title: "Global Cost Convergence",
+    yLabel: "Global Cost",
+    color: "#7c5dfa",
+    extract: (agents) =>
+      agents.reduce((max, a) => Math.max(max, a.complexCost), 0),
+  },
+  unfairness: {
+    label: "Unfairness",
+    title: "Unfairness Convergence",
+    yLabel: "Unfairness (\u03c3)",
+    color: "#f87171",
+    extract: (agents) => {
+      const costs = agents.map((a) => a.localCost);
+      const mean = costs.reduce((s, c) => s + c, 0) / costs.length;
+      const variance =
+        costs.reduce((s, c) => s + (c - mean) ** 2, 0) / costs.length;
+      return Math.sqrt(variance);
+    },
+  },
+  localCost: {
+    label: "Local Cost",
+    title: "Local Cost Convergence",
+    yLabel: "Avg Local Cost",
+    color: "#4fd1c5",
+    extract: (agents) =>
+      agents.reduce((s, a) => s + a.localCost, 0) / agents.length,
+  },
+  complexCost: {
+    label: "Complex Cost",
+    title: "Complex Cost Convergence",
+    yLabel: "Avg Complex Cost",
+    color: "#fbbf24",
+    extract: (agents) =>
+      agents.reduce((s, a) => s + a.complexCost, 0) / agents.length,
+  },
+};
 
 export default function App() {
   const [experiments, setExperiments] = useState(null);
@@ -46,6 +88,7 @@ export default function App() {
     alpha: 0.0,
     beta: 0.0,
     treeType: "binary", // 'binary' | 'ternary'
+    simulation: 1,
   });
 
   const [iterationA, setIterationA] = useState(0);
@@ -54,6 +97,7 @@ export default function App() {
 
   const [colorMode, setColorMode] = useState("complex"); // 'complex' | 'local'
   const [iterMode, setIterMode] = useState("all"); // 'all' | 'key'
+  const [convergenceMetric, setConvergenceMetric] = useState("globalCost");
 
   // Load experiments.json on mount
   useEffect(() => {
@@ -75,6 +119,16 @@ export default function App() {
 
   const experiment = useExperiment(experiments, selection);
   const options = useDropdownOptions(experiments, selection.treeType);
+
+  // Compute convergence metric data for the selected metric
+  const activeMetricConfig = METRIC_CONFIGS[convergenceMetric];
+  const metricData = useMemo(() => {
+    if (!experiment?.iterations) return [];
+    return experiment.iterations.map((it) => ({
+      iter: it.iteration,
+      value: activeMetricConfig.extract(it.agents),
+    }));
+  }, [experiment, activeMetricConfig]);
 
   // When dropdowns change, if no matching experiment exists, find the closest valid one
   useEffect(() => {
@@ -180,7 +234,7 @@ export default function App() {
           <div className={styles.treeHalf}>
             {isSplit && (
               <div className={`${styles.treeBadge} ${styles.badgeA}`}>
-                Iteration A
+                Panel A
               </div>
             )}
             <TreeViewer
@@ -195,7 +249,7 @@ export default function App() {
               <div className={styles.treeDivider} />
               <div className={styles.treeHalf}>
                 <div className={`${styles.treeBadge} ${styles.badgeB}`}>
-                  Iteration B
+                  Panel B
                 </div>
                 <TreeViewer
                   experiment={experiment}
@@ -219,6 +273,9 @@ export default function App() {
             globalCostB={globalCostB}
             colorMode={colorMode}
             isSplit={isSplit}
+            onIterationA={handleIterChangeA}
+            onIterationB={handleIterChangeB}
+            iterMode={iterMode}
           />
         </aside>
       </main>
@@ -230,41 +287,46 @@ export default function App() {
         <div
           className={`${styles.iterArea} ${isSplit ? styles.iterAreaSplit : ""}`}
         >
-          <div className={`${styles.iterCol} ${styles.iterColA}`}>
-            {isSplit && <div className={styles.iterColLabel}>Iteration A</div>}
-            <IterationControls
-              experiment={experiment}
-              iteration={iterationA}
-              onIteration={handleIterChangeA}
-              iterMode={iterMode}
-            />
+          <div className={`glass ${styles.metricSelector}`}>
+            <div className="field-label">Convergence Metric</div>
+            <select
+              value={convergenceMetric}
+              onChange={(e) => setConvergenceMetric(e.target.value)}
+              id="select-metric"
+            >
+              {Object.entries(METRIC_CONFIGS).map(([key, cfg]) => (
+                <option key={key} value={key}>
+                  {cfg.label}
+                </option>
+              ))}
+            </select>
           </div>
-
-          {isSplit && (
-            <div className={`${styles.iterCol} ${styles.iterColB}`}>
-              <div className={styles.iterColLabel}>Iteration B</div>
-              <IterationControls
-                experiment={experiment}
-                iteration={iterationB}
-                onIteration={handleIterChangeB}
-                iterMode={iterMode}
-              />
-            </div>
-          )}
         </div>
 
         <div className={styles.chartArea}>
           <div className={styles.costChartContainer}>
-            <GlobalCostChart
-              experiment={experiment}
+            <MetricConvergenceChart
+              data={metricData}
+              title={activeMetricConfig.title}
+              yLabel={activeMetricConfig.yLabel}
+              color={activeMetricConfig.color}
               activeIterations={
                 isSplit ? [iterationA, iterationB] : [iterationA]
               }
               onIteration={handleIterChangeA}
+              keyIterations={experiment?.keyIterations ?? []}
             />
           </div>
           <div className={styles.vectorChartContainer}>
             <GlobalResponseChart
+              experiment={experiment}
+              activeIterations={
+                isSplit ? [iterationA, iterationB] : [iterationA]
+              }
+            />
+          </div>
+          <div className={styles.localCostChartContainer}>
+            <LocalCostChart
               experiment={experiment}
               activeIterations={
                 isSplit ? [iterationA, iterationB] : [iterationA]
@@ -286,6 +348,9 @@ function SidebarInfo({
   globalCostB,
   colorMode,
   isSplit,
+  onIterationA,
+  onIterationB,
+  iterMode,
 }) {
   if (!experiment)
     return <div className={styles.sidebarEmpty}>No experiment selected</div>;
@@ -309,15 +374,33 @@ function SidebarInfo({
         <InfoRow label="Plans" value={config.numPlans} />
         <InfoRow label="Iterations" value={config.numIterations} />
         <InfoRow label="Dataset" value={config.dataset ?? "—"} small />
+        <InfoRow label="Algorithm" value="EPOS" />
       </div>
 
-      <div className={styles.sidebarDivider} />
-      <div className={styles.sidebarTitle}>Weights</div>
-
-      <div className={styles.weightBars}>
-        <WeightBar label="α local" value={config.alpha} color="#4fd1c5" />
-        <WeightBar label="β unfair" value={config.beta} color="#7c5dfa" />
-        <WeightBar label="γ global" value={parseFloat(gamma)} color="#fbbf24" />
+      <div className={styles.sidebarIterSection}>
+        <div className={styles.sidebarDivider} />
+        <div className={styles.sidebarTitle}>
+          {isSplit ? "Panel A" : "Panel"}
+        </div>
+        <IterationControls
+          experiment={experiment}
+          iteration={iterationA}
+          onIteration={onIterationA}
+          iterMode={iterMode}
+        />
+        {isSplit && (
+          <>
+            <div className={styles.sidebarTitle} style={{ marginTop: 4 }}>
+              Panel B
+            </div>
+            <IterationControls
+              experiment={experiment}
+              iteration={iterationB}
+              onIteration={onIterationB}
+              iterMode={iterMode}
+            />
+          </>
+        )}
       </div>
 
       <div className={styles.sidebarDivider} />
