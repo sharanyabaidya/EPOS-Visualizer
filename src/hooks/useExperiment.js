@@ -13,7 +13,7 @@ import { useMemo } from "react";
 export function useExperiment(experiments, selection) {
   return useMemo(() => {
     if (!experiments || !experiments.length) return null;
-    const { numAgents, numPlans, alpha, beta, treeType } = selection;
+    const { numAgents, numPlans, alpha, beta, treeType, simulation } = selection;
 
     const isTernarySelected = treeType === "ternary";
 
@@ -27,6 +27,7 @@ export function useExperiment(experiments, selection) {
         return (
           exp.config.numAgents === numAgents &&
           exp.config.numPlans === numPlans &&
+          Number(exp.config.numSimulations) === simulation &&
           Math.abs(exp.config.alpha - alpha) < 0.001 &&
           Math.abs(exp.config.beta - beta) < 0.001 &&
           matchesTreeType
@@ -45,7 +46,7 @@ export function useExperiment(experiments, selection) {
 export function useDropdownOptions(experiments, treeType) {
   return useMemo(() => {
     if (!experiments?.length)
-      return { agentCounts: [], planCounts: [], alphaBetas: [] };
+      return { agentCounts: [], planCounts: [], alphaBetas: [], simulations: [] };
 
     const isTernarySelected = treeType === "ternary";
     const filteredExperiments = experiments.filter((exp) => {
@@ -71,6 +72,10 @@ export function useDropdownOptions(experiments, treeType) {
       })
       .sort((p1, p2) => p1.alpha - p2.alpha || p1.beta - p2.beta);
 
-    return { agentCounts, planCounts, alphaBetas, simulations: [1] };
+    const simulations = [
+      ...new Set(filteredExperiments.map((e) => Number(e.config.numSimulations))),
+    ].sort((a, b) => a - b);
+
+    return { agentCounts, planCounts, alphaBetas, simulations };
   }, [experiments, treeType]);
 }
