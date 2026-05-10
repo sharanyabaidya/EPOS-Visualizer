@@ -18,8 +18,10 @@ import sys
 from pathlib import Path
 
 try:
+    # pyrefly: ignore [missing-import]
     from PIL import Image
     import pytesseract
+    pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 except ImportError:
     print("WARNING: Missing PIL/pytesseract. Global Cost extraction will fail.")
     print("Install with: scripts/.venv/bin/pip install Pillow pytesseract")

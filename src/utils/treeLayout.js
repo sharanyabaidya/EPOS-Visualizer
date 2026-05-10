@@ -83,3 +83,69 @@ export function nodeRadius(depth, maxDepth, numAgents) {
   const minR = numAgents > 31 ? 8  : numAgents > 10 ? 10 : 14
   return Math.max(minR, base - depth * 2)
 }
+
+/**
+ * Compute a radial (polar-coordinate) tree layout matching the PNG images.
+ * The root is at the center, with children radiating outward.
+ *
+ * @param {number} numAgents
+ * @param {number} numChildren - branching factor (2 for binary, 3 for ternary)
+ * @param {number} [radiusSize] - optional radius of the outermost ring in px
+ * @returns {{ nodes: Array, links: Array, hierarchy: Object }}
+ *   - nodes: [{ id, x, y, angle, r, depth, isRoot, isLeaf, maxDepth, parent, childrenIds }]
+ *   - links: [{ source: {id,x,y}, target: {id,x,y} }]
+ */
+export function computeRadialLayout(numAgents, numChildren = 2, radiusSize = 260) {
+  const hier = buildHierarchy(numAgents, numChildren)
+
+  // Scale radius based on number of agents for proper spacing
+  const effectiveRadius = numAgents > 40
+    ? radiusSize * 1.4
+    : numAgents > 20
+      ? radiusSize * 1.15
+      : radiusSize
+
+  const treeLayout = d3.tree()
+    .size([2 * Math.PI, effectiveRadius])
+    .separation((a, b) => (a.parent === b.parent ? 1 : 2) / a.depth || 1)
+
+  const root = treeLayout(hier)
+  const maxDepth = Math.max(...root.descendants().map(d => d.depth))
+
+  const nodes = root.descendants().map(d => {
+    const angle = d.x       // angle in radians
+    const r = d.y            // distance from center
+    // Convert polar to Cartesian (center at 0,0)
+    const x = r * Math.cos(angle - Math.PI / 2)
+    const y = r * Math.sin(angle - Math.PI / 2)
+
+    return {
+      id: d.data.id,
+      x,
+      y,
+      angle,
+      r,
+      depth: d.depth,
+      isRoot: d.depth === 0,
+      isLeaf: !d.children,
+      maxDepth,
+      parent: d.parent ? d.parent.data.id : null,
+      childrenIds: d.children ? d.children.map(c => c.data.id) : [],
+    }
+  })
+
+  const links = root.links().map(l => ({
+    source: {
+      id: l.source.data.id,
+      x: l.source.y * Math.cos(l.source.x - Math.PI / 2),
+      y: l.source.y * Math.sin(l.source.x - Math.PI / 2),
+    },
+    target: {
+      id: l.target.data.id,
+      x: l.target.y * Math.cos(l.target.x - Math.PI / 2),
+      y: l.target.y * Math.sin(l.target.x - Math.PI / 2),
+    },
+  }))
+
+  return { nodes, links, hierarchy: root }
+}

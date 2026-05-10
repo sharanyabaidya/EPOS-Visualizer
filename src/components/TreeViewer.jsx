@@ -1,24 +1,13 @@
 /**
  * TreeViewer.jsx
- * Displays the custom EPOS Python PNG networkx tree images without overlays.
- * Agent details are now displayed in a separate side-panel instead of tooltips.
+ * Displays the EPOS agent tree as an interactive D3.js radial visualization.
+ * Replaces the previous static PNG approach with a dynamic SVG rendering
+ * that supports zoom, pan, hover tooltips, and click-to-select.
  */
-import { useRef } from 'react'
+import { useState, useCallback } from 'react'
+import RadialTree from './RadialTree.jsx'
+import NodeDetailPanel from './NodeDetailPanel.jsx'
 import styles from './TreeViewer.module.css'
-
-/**
- * Resolve the correct PNG path for given experiment + iteration + color mode.
- * Images are served from /data/<expId>/radial_visualisation_new/
- *
- * @param {string} expId     - experiment folder name
- * @param {number} iteration
- * @param {string} colorMode - 'complex' | 'local'
- */
-function imagePath(expId, iteration, colorMode) {
-  const type = colorMode === 'local' ? 'local_cost' : 'complex_cost'
-  const iter = String(iteration).padStart(3, '0')
-  return `/data/${expId}/radial_visualisation_new/tree_${type}_iter_${iter}.png`
-}
 
 /**
  * @param {Object}   props.experiment - full experiment object from JSON
@@ -26,7 +15,15 @@ function imagePath(expId, iteration, colorMode) {
  * @param {string}   props.colorMode  - 'complex' | 'local'
  */
 export default function TreeViewer({ experiment, iteration, colorMode }) {
-  const containerRef = useRef(null)
+  const [selectedNode, setSelectedNode] = useState(null)
+
+  const handleNodeSelect = useCallback((nodeData) => {
+    setSelectedNode(nodeData)
+  }, [])
+
+  const handleClosePanel = useCallback(() => {
+    setSelectedNode(null)
+  }, [])
 
   if (!experiment) {
     return (
@@ -37,18 +34,20 @@ export default function TreeViewer({ experiment, iteration, colorMode }) {
     )
   }
 
-  const { iterations } = experiment
-  const iterData = iterations[iteration] ?? iterations[0]
-  const src = imagePath(experiment.id, iterData.iteration, colorMode)
-
   return (
-    <div className={styles.wrapper} ref={containerRef}>
-      {/* The actual PNG — displayed at full container size */}
-      <img
-        src={src}
-        alt={`Tree iteration ${iteration}`}
-        className={styles.treeImage}
-        draggable={false}
+    <div className={styles.wrapper}>
+      <RadialTree
+        experiment={experiment}
+        iteration={iteration}
+        colorMode={colorMode}
+        selectedNodeId={selectedNode?.id ?? null}
+        onNodeSelect={handleNodeSelect}
+      />
+
+      <NodeDetailPanel
+        node={selectedNode}
+        config={experiment.config}
+        onClose={handleClosePanel}
       />
     </div>
   )
