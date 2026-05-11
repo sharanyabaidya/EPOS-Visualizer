@@ -8,10 +8,11 @@
  *  - Hover tooltips showing agent details
  *  - Click-to-select with path-to-root highlighting
  *  - Smooth animated transitions on data change
- *  - Color mapping matching the original PNG scheme:
- *      Complex Cost: white → lavender/purple
- *      Local Cost:   yellow → orange → red/crimson
- *  - Root node: green glow ring with purple fill
+ *  - Color mapping:
+ *      Complex Cost: white → lavender/purple (based on cost value)
+ *      Local Cost:   yellow → orange → red/crimson (based on cost value)
+ *  - Root node: green glow ring (fill follows cost color scale like all nodes)
+ *  - All nodes are uniform size (no depth-based sizing)
  */
 import { useRef, useEffect, useState, useCallback, useMemo } from 'react'
 import * as d3 from 'd3'
@@ -41,6 +42,19 @@ const localColorScale = d3.scaleSequential()
   ]))
 
 /**
+ * Returns '#000' for light backgrounds, '#fff' for dark backgrounds.
+ * Uses relative luminance (WCAG formula) to decide contrast.
+ */
+function getLabelColor(bgColor) {
+  const c = d3.color(bgColor)
+  if (!c) return '#fff'
+  // Relative luminance
+  const r = c.r / 255, g = c.g / 255, b = c.b / 255
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  return lum > 0.45 ? '#000' : '#fff'
+}
+
+/**
  * @param {Object}   props
  * @param {Object}   props.experiment  - full experiment object
  * @param {number}   props.iteration   - current iteration index
@@ -62,6 +76,7 @@ export default function RadialTree({
   const [tooltip, setTooltip] = useState(null)
   const containerRef = useRef(null)
   const centeredRef = useRef(false) // track whether we've done initial centering
+  const prevStructureRef = useRef(null) // track previous numAgents+numChildren to detect structure changes
 
   const { config, iterations } = experiment
   const numAgents = config.numAgents
@@ -201,6 +216,15 @@ export default function RadialTree({
     if (!gRef.current || !layout || agents.length === 0) return
 
     const g = d3.select(gRef.current)
+    const r = nodeRadius(0, 0, numAgents) // uniform radius for all nodes
+
+    // Detect tree structure change — if numAgents or numChildren changed,
+    // clear everything and re-render fresh to avoid stale DOM elements
+    const structureKey = `${numAgents}-${numChildren}`
+    if (prevStructureRef.current && prevStructureRef.current !== structureKey) {
+      g.selectAll('*').remove()
+    }
+    prevStructureRef.current = structureKey
 
     // ── Links ──
     const linkSelection = g.selectAll('.tree-link')
@@ -214,12 +238,12 @@ export default function RadialTree({
       .attr('y1', d => d.source.y)
       .attr('x2', d => d.source.x)
       .attr('y2', d => d.source.y)
-      .attr('stroke', 'rgba(255,255,255,0.15)')
-      .attr('stroke-width', 1.5)
+      .attr('stroke', 'rgba(255,255,255,0.45)')
+      .attr('stroke-width', 2)
 
     // Update
     linkSelection.merge(linkEnter)
-      .transition()
+      .transition('layout')
       .duration(800)
       .ease(d3.easeCubicInOut)
       .attr('x1', d => d.source.x)
@@ -228,7 +252,7 @@ export default function RadialTree({
       .attr('y2', d => d.target.y)
 
     linkSelection.exit()
-      .transition()
+      .transition('layout')
       .duration(400)
       .attr('opacity', 0)
       .remove()
@@ -244,50 +268,46 @@ export default function RadialTree({
       .attr('transform', d => `translate(${d.x},${d.y})`)
       .attr('opacity', 0)
 
-    // Outer ring circle
+    // Outer ring circle (uniform radius)
     nodeEnter.append('circle')
       .attr('class', 'node-outer')
-      .attr('r', d => nodeRadius(d.depth, d.maxDepth, numAgents) + 3)
+      .attr('r', r + 3)
       .attr('fill', 'none')
       .attr('stroke', '#fff')
       .attr('stroke-width', 1.5)
       .attr('opacity', 0.6)
 
-    // Inner fill circle
+    // Inner fill circle (uniform radius)
     nodeEnter.append('circle')
       .attr('class', 'node-inner')
-      .attr('r', d => nodeRadius(d.depth, d.maxDepth, numAgents))
+      .attr('r', r)
 
-    // Root glow ring (only for root)
+    // Root glow ring (only for root on enter)
     nodeEnter.filter(d => d.isRoot)
       .append('circle')
       .attr('class', 'node-root-glow')
-      .attr('r', d => nodeRadius(d.depth, d.maxDepth, numAgents) + 8)
+      .attr('r', r + 8)
       .attr('fill', 'none')
       .attr('stroke', '#4ade80')
       .attr('stroke-width', 3)
       .attr('opacity', 0.8)
 
-    // Agent ID label on each node
+    // Agent ID label on each node (uniform font size)
     nodeEnter.append('text')
       .attr('class', 'node-label')
       .attr('text-anchor', 'middle')
       .attr('dominant-baseline', 'central')
-      .attr('fill', '#fff')
+      .attr('fill', d => getLabelColor(getNodeColor(d.id)))
       .attr('font-weight', 600)
       .attr('font-family', 'Inter, sans-serif')
-      .attr('font-size', d => {
-        const r = nodeRadius(d.depth, d.maxDepth, numAgents)
-        return Math.max(r * 0.85, 8) + 'px'
-      })
+      .attr('font-size', Math.max(r * 0.85, 8) + 'px')
       .attr('pointer-events', 'none')
-      .style('text-shadow', '0 1px 3px rgba(0,0,0,0.6)')
       .text(d => d.id)
 
-    // Invisible hit area for easier hover/click on small nodes
+    // Invisible hit area for easier hover/click
     nodeEnter.append('circle')
       .attr('class', 'node-hitarea')
-      .attr('r', d => Math.max(nodeRadius(d.depth, d.maxDepth, numAgents) + 8, 16))
+      .attr('r', Math.max(r + 8, 16))
       .attr('fill', 'transparent')
       .attr('stroke', 'none')
       .style('cursor', 'pointer')
@@ -296,23 +316,46 @@ export default function RadialTree({
     const allNodes = nodeSelection.merge(nodeEnter)
 
     // Animate positions
-    allNodes.transition()
+    allNodes.transition('layout')
       .duration(800)
       .ease(d3.easeCubicInOut)
       .attr('transform', d => `translate(${d.x},${d.y})`)
       .attr('opacity', 1)
 
-    // Update inner circle colors
+    // Update inner circle colors — root uses cost-based color like all nodes
+    // (root is visually distinguished by the green glow ring, not fill color)
     allNodes.select('.node-inner')
-      .transition()
+      .transition('color')
       .duration(600)
-      .attr('fill', d => d.isRoot ? '#7c5dfa' : getNodeColor(d.id))
-      .attr('stroke', d => d.isRoot ? '#4ade80' : 'rgba(255,255,255,0.4)')
-      .attr('stroke-width', d => d.isRoot ? 2 : 1)
+      .attr('fill', d => getNodeColor(d.id))
+      .attr('stroke', 'rgba(255,255,255,0.4)')
+      .attr('stroke-width', 1)
+
+    // Update label color for contrast against the node fill
+    allNodes.select('.node-label')
+      .transition('color')
+      .duration(600)
+      .attr('fill', d => getLabelColor(getNodeColor(d.id)))
+
+    // Ensure root glow ring is correct on update:
+    // Remove stale glow rings from non-root nodes
+    allNodes.filter(d => !d.isRoot).select('.node-root-glow').remove()
+    // Add glow ring to root if missing (after structure change)
+    allNodes.filter(d => d.isRoot).each(function() {
+      if (d3.select(this).select('.node-root-glow').empty()) {
+        d3.select(this).insert('circle', '.node-hitarea')
+          .attr('class', 'node-root-glow')
+          .attr('r', r + 8)
+          .attr('fill', 'none')
+          .attr('stroke', '#4ade80')
+          .attr('stroke-width', 3)
+          .attr('opacity', 0.8)
+      }
+    })
 
     // Exit
     nodeSelection.exit()
-      .transition()
+      .transition('layout')
       .duration(400)
       .attr('opacity', 0)
       .remove()
@@ -340,16 +383,16 @@ export default function RadialTree({
           isLeaf: d.isLeaf,
         })
 
-        // Scale up the inner circle
+        // Scale up the inner circle (uniform radius)
         d3.select(nodeGroup).select('.node-inner')
           .transition()
           .duration(200)
-          .attr('r', nodeRadius(d.depth, d.maxDepth, numAgents) * 1.3)
+          .attr('r', r * 1.3)
 
         d3.select(nodeGroup).select('.node-outer')
           .transition()
           .duration(200)
-          .attr('r', (nodeRadius(d.depth, d.maxDepth, numAgents) + 3) * 1.3)
+          .attr('r', (r + 3) * 1.3)
           .attr('stroke', '#a388ff')
           .attr('opacity', 1)
       })
@@ -359,12 +402,12 @@ export default function RadialTree({
         d3.select(nodeGroup).select('.node-inner')
           .transition()
           .duration(200)
-          .attr('r', nodeRadius(d.depth, d.maxDepth, numAgents))
+          .attr('r', r)
 
         d3.select(nodeGroup).select('.node-outer')
           .transition()
           .duration(200)
-          .attr('r', nodeRadius(d.depth, d.maxDepth, numAgents) + 3)
+          .attr('r', r + 3)
           .attr('stroke', '#fff')
           .attr('opacity', 0.6)
       })
@@ -392,19 +435,19 @@ export default function RadialTree({
 
     // Update link highlighting
     g.selectAll('.tree-link')
-      .transition()
+      .transition('highlight')
       .duration(400)
       .attr('stroke', d => {
         if (selectedPath.has(d.source.id) && selectedPath.has(d.target.id)) {
           return '#a388ff'
         }
-        return 'rgba(255,255,255,0.15)'
+        return 'rgba(255,255,255,0.45)'
       })
       .attr('stroke-width', d => {
         if (selectedPath.has(d.source.id) && selectedPath.has(d.target.id)) {
           return 3
         }
-        return 1.5
+        return 2
       })
       .attr('opacity', d => {
         if (selectedPath.size > 0) {
@@ -418,7 +461,7 @@ export default function RadialTree({
 
     // Dim non-path nodes when a path is selected
     g.selectAll('.tree-node')
-      .transition()
+      .transition('highlight')
       .duration(400)
       .attr('opacity', d => {
         if (selectedPath.size > 0) {
@@ -427,7 +470,8 @@ export default function RadialTree({
         return 1
       })
 
-    // Add selection ring
+    // Add selection ring (uniform radius)
+    const selR = nodeRadius(0, 0, numAgents)
     g.selectAll('.node-select-ring').remove()
     if (selectedNodeId !== null && selectedNodeId !== undefined) {
       const selectedGroup = g.selectAll('.tree-node')
@@ -435,7 +479,7 @@ export default function RadialTree({
 
       selectedGroup.append('circle')
         .attr('class', 'node-select-ring')
-        .attr('r', d => nodeRadius(d.depth, d.maxDepth, numAgents) + 12)
+        .attr('r', selR + 12)
         .attr('fill', 'none')
         .attr('stroke', '#a388ff')
         .attr('stroke-width', 2)
@@ -444,7 +488,7 @@ export default function RadialTree({
         .transition()
         .duration(400)
         .attr('opacity', 0.85)
-        .attr('r', d => nodeRadius(d.depth, d.maxDepth, numAgents) + 7)
+        .attr('r', selR + 7)
     }
   }, [selectedPath, selectedNodeId, numAgents])
 

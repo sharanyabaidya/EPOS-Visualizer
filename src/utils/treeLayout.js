@@ -76,12 +76,16 @@ export function computeNodePositions(numAgents, numChildren, width, height) {
 }
 
 /**
- * Compute radius for a node based on its depth (root = largest).
+ * Compute radius for a node.
+ * Returns a UNIFORM size for all nodes (regardless of depth).
+ * Only varies by total agent count to prevent overlap in large trees.
  */
 export function nodeRadius(depth, maxDepth, numAgents) {
-  const base = numAgents > 31 ? 14 : numAgents > 10 ? 18 : 22
-  const minR = numAgents > 31 ? 8  : numAgents > 10 ? 10 : 14
-  return Math.max(minR, base - depth * 2)
+  // Uniform radius – all nodes are the same size
+  if (numAgents > 40) return 12
+  if (numAgents > 20) return 16
+  if (numAgents > 10) return 18
+  return 22
 }
 
 /**
